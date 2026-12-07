@@ -29,7 +29,29 @@ echo ""
 
 # ─── Determinar la hora a fijar ───────────────────────────────────────────────
 
-if [[ "${1:-}" =~ ^[0-9]{1,2}:[0-9]{2}$ ]]; then
+if [[ -z "${1:-}" ]]; then
+    CURRENT_TIME=$(date +%-H:%M)
+    echo "🕐  Hora fijada (sistema): $CURRENT_TIME"
+elif [[ "$1" =~ ^[0-9]{1,2}:[0-9]{2}$ ]]; then
+    # 10# previene la interpretación octal cuando el componente lleva 0 inicial
+    # (p. ej. minutos "08" harían fallar la aritmética sin él).
+    HOUR=$((10#${1%%:*}))
+    MINUTE=$((10#${1##*:}))
+
+    if [[ "$HOUR" -gt 23 || "$MINUTE" -gt 59 ]]; then
+        echo "❌  Error: '$1' no es una hora válida (hora 0-23, minutos 0-59)." >&2
+        exit 1
+    fi
+
+    # simctl no acepta horas donde la hora o los minutos son 00 (falla con
+    # "Invalid, non-ISO date/time string"); detectarlo aquí con un mensaje claro.
+    if [[ "$HOUR" -eq 0 || "$MINUTE" -eq 0 ]]; then
+        echo "❌  Error: simctl no acepta '$1'." >&2
+        echo "    Solo acepta H:mm/HH:MM donde ni la hora ni los minutos son 00" >&2
+        echo "    (p. ej. 10:01, no 10:00)." >&2
+        exit 1
+    fi
+
     CURRENT_TIME="$1"
     echo "🕐  Hora fijada (parámetro): $CURRENT_TIME"
 else
