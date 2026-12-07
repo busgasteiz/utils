@@ -29,9 +29,33 @@ utils/
 
 ### `frame_screenshots.sh`
 
-Composita los screenshots de la aplicación sobre los frames `.psd` de la carpeta `frames/` para
-generar las imágenes de presentación del App Store. Requiere que los screenshots estén exportados
-previamente desde el simulador o dispositivo.
+Composita los screenshots de la aplicación dentro del frame `.psd` correspondiente del dispositivo
+(carpeta `frames/`) y los escala al tamaño requerido por App Store Connect. Requiere
+ImageMagick y que los screenshots estén exportados previamente desde el simulador o dispositivo.
+
+Cómo funciona:
+
+- Detecta la orientación desde las dimensiones de cada `*.png` del directorio actual (salvo los
+  `*_framed.png` generados previamente).
+- Encuentra el marco por similitud de tokens normalizados entre el nombre del screenshot y el del
+  `.psd` (no depende de formato exacto ni de tokens de chip como `M5`).
+- Lee la capa `Screen` (GrayscaleAlpha etiquetada `Screen`) del PSD: su canal alfa es la forma
+  exacta de la pantalla (esquinas redondeadas y corte del dynamic island). La captura se recorta a
+  esa forma.
+- La captura queda **detrás del marco**: se compone sobre el PSD aplanado en la posición de la
+  pantalla, de modo que el bezel, el notch y la cámara siguen visibles alrededor de ella.
+- Aplana el resultado y lo escala al tamaño objetivo de App Store Connect, centrado sobre fondo
+  blanco.
+
+Tamaños objetivo (portrait / landscape):
+
+| Dispositivo      | Portrait            | Landscape           |
+|------------------|----------------------|----------------------|
+| iPhone (6.3")    | 1206×2622           | 2622×1206           |
+| iPad Pro 13"     | 2048×2732           | 2732×2048           |
+| iPad Pro 11"     | 1668×2388           | 2388×1668           |
+
+Salida: `<nombre>_framed.png` en el directorio actual.
 
 ### `gen_icon.swift`
 
