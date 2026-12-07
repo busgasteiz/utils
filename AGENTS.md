@@ -20,7 +20,9 @@ utils/
     ├── iPhone 17 Pro - Cosmic Orange - Landscape.psd
     ├── iPhone 17 Pro - Cosmic Orange - Portrait.psd
     ├── iPhone 17 Pro Max - Deep Blue - Landscape.psd
-    └── iPhone 17 Pro Max - Deep Blue - Portrait.psd
+    ├── iPhone 17 Pro Max - Deep Blue - Portrait.psd
+    ├── iPhone Duo - Night Sky - Inner Open Landscape.psd
+    └── iPhone Duo - Night Sky - Outer Closed Portrait.psd
 ```
 
 ---
@@ -51,6 +53,7 @@ Tamaños objetivo (portrait / landscape):
 
 | Dispositivo      | Portrait            | Landscape           |
 |------------------|----------------------|----------------------|
+| iPhone Duo       | 1398×2034           | 2853×2007           |
 | iPhone (6.3")    | 1206×2622           | 2622×1206           |
 | iPad Pro 13"     | 2048×2732           | 2732×2048           |
 | iPad Pro 11"     | 1668×2388           | 2388×1668           |
@@ -108,6 +111,7 @@ Los modelos disponibles son:
 
 | Dispositivo                    | Orientaciones         |
 |--------------------------------|-----------------------|
+| iPhone Duo (Night Sky)          | Inner Open (landscape) + Outer Closed (portrait) |
 | iPhone 17 Pro (Cosmic Orange)  | Portrait + Landscape  |
 | iPhone 17 Pro Max (Deep Blue)  | Portrait + Landscape  |
 | iPad Pro M5 13" (Space Black)  | Portrait + Landscape  |

@@ -8,9 +8,12 @@
 # - Resultado: directorio actual (*_framed.png)
 #
 # Dispositivos soportados:
-#   iPhone            → 1206×2622 (6.3")
-#   iPad Pro 13"      → 2048×2732
-#   iPad Pro 11"      → 1668×2388
+#   iPhone (6.3")    → 1206×2622
+#   iPhone Duo        → 1398×2034 portrait / 2853×2007 landscape (App Store Connect)
+#   iPad Pro 13"     → 2048×2732
+#   iPad Air 13"     → 2048×2732
+#   iPad Pro 11"     → 1668×2388
+#   iPad (A16) 11"   → 1668×2388
 #   (landscape: dimensiones invertidas)
 #
 # La correspondencia entre captura y marco se hace por similitud de tokens
@@ -135,9 +138,15 @@ get_psd_layers() {
 app_store_target() {
     local psd_base="$1"   # nombre base del PSD elegido
     local orientation="$2"
-    if [[ "$psd_base" == *"iPad Pro (M5) 13"* ]]; then
+    if [[ "$psd_base" == *"iPhone Duo"* ]]; then
+        [[ "$orientation" == "Landscape" ]] && echo "2853x2007" || echo "1398x2034"
+    elif [[ "$psd_base" == *"iPad Air"* ]]; then
+        [[ "$orientation" == "Landscape" ]] && echo "2732x2048" || echo "2048x2732"
+    elif [[ "$psd_base" == *"iPad Pro (M5) 13"* ]]; then
         [[ "$orientation" == "Landscape" ]] && echo "2732x2048" || echo "2048x2732"
     elif [[ "$psd_base" == *"iPad Pro (M5) 11"* ]]; then
+        [[ "$orientation" == "Landscape" ]] && echo "2388x1668" || echo "1668x2388"
+    elif [[ "$psd_base" == *"iPad (A16)"* ]]; then
         [[ "$orientation" == "Landscape" ]] && echo "2388x1668" || echo "1668x2388"
     else
         # iPhone: tamaño 6.3" (App Store Connect)
@@ -190,7 +199,7 @@ for SCREENSHOT in "${SCREENSHOTS[@]}"; do
     echo "   🎯  Target App Store: ${TARGET}"
 
     # ── Screen layer: su canal alfa es la forma exacta de la pantalla
-    read -r CANVAS_W CANVAS_H SCREEN_IDX SCREEN_W SCREEN_H SCREEN_X SCREEN_Y _ _ _ \
+    read -r CANVAS_W CANVAS_H SCREEN_IDX SCREEN_W SCREEN_H SCREEN_X SCREEN_Y FRAME_IDX FRAME_X FRAME_Y \
         <<< "$(get_psd_layers "$FRAME_PSD")"
 
     if [[ -z "$SCREEN_IDX" || -z "$SCREEN_W" ]]; then
@@ -208,20 +217,41 @@ for SCREENSHOT in "${SCREENSHOTS[@]}"; do
         magick "$SCREENSHOT" -resize "${SCREEN_W}x${SCREEN_H}!" "$SRC"
     fi
 
-    # Recortar la captura a la forma real de la pantalla del marco
-    # (esquinas redondeadas + corte del dynamic island) usando el canal alfa
-    # de la capa Screen. La captura va detrás del marco: solo aparece en el área de pantalla.
-    SCREEN_ALPHA="$TMP_DIR/screen_alpha.png"
-    magick "${FRAME_PSD}[${SCREEN_IDX}]" -alpha extract "$SCREEN_ALPHA"
-    MASKED="$TMP_DIR/ss_masked.png"
-    magick "$SRC" "$SCREEN_ALPHA" -compose copy_opacity -composite "$MASKED"
-
-    # Componer: el marco aplanado (con bezel, notch y cámara intactos) como base
-    # y la captura recortada encima, para que el marco siga visible alrededor de ella.
     COMPOSITE="$TMP_DIR/composite.png"
-    magick "${FRAME_PSD}" -flatten \
-        "$MASKED" -geometry "+${SCREEN_X}+${SCREEN_Y}" -composite \
-        "$COMPOSITE"
+
+    if [[ "$FRAME_IDX" -gt "$SCREEN_IDX" ]]; then
+        # Marco por encima de la pantalla (p. ej. iPad Pro / iPad Air / iPad A16):
+        # la captura va DETRÁS del marco. En vez de reconstruir el marco capa a capa
+        # (lo que se pierde la capa de fondo del PSD), se usa el PSD aplanado con el
+        # área de pantalla transparente (agujereada) para que la captura se vea a
+        # través de ella. El área de pantalla se detecta por el gris claro del
+        # placeholder de la capa de fondo (umbral de luminosidad).
+        FLAT="$TMP_DIR/flat.png"
+        magick "$FRAME_PSD" -flatten "$FLAT"
+        magick "$FLAT" -alpha off -colorspace gray -threshold 40% "$TMP_DIR/cutout.png"
+        magick "$TMP_DIR/cutout.png" -channel A -negate "$TMP_DIR/cutout_inv.png"
+        FRAME_NO_SCREEN="$TMP_DIR/frame_no_screen.png"
+        magick "$FLAT" "$TMP_DIR/cutout_inv.png" -compose CopyOpacity -composite "$FRAME_NO_SCREEN"
+
+        magick -size "${CANVAS_W}x${CANVAS_H}" canvas:none \
+            "$SRC" -geometry "+${SCREEN_X}+${SCREEN_Y}" -composite \
+            "$FRAME_NO_SCREEN" -composite \
+            "$COMPOSITE"
+    else
+        # Pantalla por encima del marco (p. ej. iPhone / iPhone Duo): recortar la
+        # captura a la forma real de la pantalla (esquinas redondeadas + corte del
+        # dynamic island) usando el canal alfa de la capa Screen.
+        SCREEN_ALPHA="$TMP_DIR/screen_alpha.png"
+        magick "${FRAME_PSD}[${SCREEN_IDX}]" -alpha extract "$SCREEN_ALPHA"
+        MASKED="$TMP_DIR/ss_masked.png"
+        magick "$SRC" "$SCREEN_ALPHA" -compose copy_opacity -composite "$MASKED"
+
+        # Componer: el marco aplanado (con bezel, notch y cámara intactos) como base
+        # y la captura recortada encima, para que el marco siga visible alrededor de ella.
+        magick "${FRAME_PSD}" -flatten \
+            "$MASKED" -geometry "+${SCREEN_X}+${SCREEN_Y}" -composite \
+            "$COMPOSITE"
+    fi
 
     # Escalar al tamaño App Store Connect del dispositivo
     OUT_FILE="${BASENAME}_framed.png"
