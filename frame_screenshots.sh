@@ -154,6 +154,19 @@ app_store_target() {
     fi
 }
 
+# ─── Función: mover a la papelera de reciclaje ────────────────────────────────
+# Usa Finder vía AppleScript. Devuelve 0 si el archivo se movió correctamente.
+
+trash_file() {
+    local src="$1"
+    local abs_src escaped
+    abs_src="$(cd "$(dirname "$src")" && pwd)/$(basename "$src")"
+    # Escapar backslashes y comillas para incrustar en la cadena AppleScript
+    escaped="${abs_src//\\/\\\\}"
+    escaped="${escaped//\"/\\\"}"
+    osascript -e "tell application \"Finder\" to delete POSIX file \"$escaped\"" >/dev/null
+}
+
 # ─── Procesamiento ────────────────────────────────────────────────────────────
 
 shopt -s nullglob
@@ -263,6 +276,13 @@ for SCREENSHOT in "${SCREENSHOTS[@]}"; do
         "$OUT_FILE"
 
     echo "   ✅  → $OUT_FILE (${TARGET})"
+
+    # Mover el original a la papelera de reciclaje
+    if trash_file "$SCREENSHOT"; then
+        echo "   🗑️  Origen movido a la papelera: $SCREENSHOT"
+    else
+        echo "   ⚠️   No se pudo mover el original a la papelera: $SCREENSHOT"
+    fi
     echo ""
 done
 

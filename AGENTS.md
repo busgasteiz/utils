@@ -60,6 +60,10 @@ Tamaños objetivo (portrait / landscape):
 
 Salida: `<nombre>_framed.png` en el directorio actual.
 
+Si el enmarcado se completa con éxito, el fichero original (`*.png`) se mueve a la papelera de
+reciclaje de macOS (vía Finder). Si el original no se puede mover, se muestra un aviso y el
+fichero se conserva.
+
 ### `gen_icon.swift`
 
 Script Swift que genera el icono de la **aplicación iOS** en todas las resoluciones necesarias para el
